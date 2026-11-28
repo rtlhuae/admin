@@ -274,7 +274,7 @@ ${alerts.length?`<div class="card alert" onclick="tab='st';stv='ov';render()"><s
 ${true?`<h3>Events</h3><div class="card">${evT.length?evT.map(([k,v])=>`<div class="hb"><div class="t">${esc(k)}<span>${v.n} pcs · ${AED(v.rev)}</span></div></div>`).join(''):'<div class="empty" style="padding:14px">No confirmed events in this period</div>'}</div>`:''}
 <h3>Spending by category</h3><div class="card">${Object.keys(ec).length?Object.entries(ec).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><div class="t">${esc(catLabel(k))}<span>${AED(v)}</span></div><div class="tr"><i style="width:${v/sp*100}%"></i></div></div>`).join(''):'<div class="empty" style="padding:14px">No expenses yet</div>'}</div>
 <div class="note" style="margin-top:14px">Group orders count in revenue but not in product or colour stats. Event revenue comes from confirmed or paid events.</div>`}
-const catLabel=k=>{const c=EXC.find(x=>x[0]==k);return c?c[2]:k};
+const catLabel=k=>k;
 function bal(){const o={Ali:0,Mamad:0};D.expenses.forEach(r=>{if(isSplit(r)&&!isSet(r.settled))o[other(r.paidBy)]+=num(r.amount)/2});const n=o.Ali-o.Mamad;return n>0?`Ali owes Mamad ${AED(n)}`:n<0?`Mamad owes Ali ${AED(-n)}`:''}
 function go(t,l){tab=t;if(l)ls=l;openEv=null;openGrp=null;sel=null;render();$('#main').scrollTop=0}
 // ============================================================ ORDERS
@@ -467,15 +467,7 @@ const newLine=()=>({product:'',color:'',qty:1,type:'Engraving',text:'',price:0,a
 function add(){const E=edit?edit.rec:null;
  const seg=E?'':`<div class="seg"><div class="${as=='o'?'on':''}" onclick="as='o';render()">Order</div><div class="${as=='v'?'on':''}" onclick="as='v';render()">Event</div><div class="${as=='e'?'on':''}" onclick="as='e';render()">Expense</div></div>`;
  if(as=='e'){const v=k=>esc(E&&E[k]!=null?E[k]:'');
-  if(!EX._init||EX._for!=(E?E.id:'new')){EX={_init:1,_for:E?E.id:'new',amount:E?E.amount:'',category:E?E.category:'',description:E?E.description:'',date:E?day(E.date):today(),paidBy:E&&(E.paidBy=='Ali'||E.paidBy=='Mamad')?E.paidBy:''}}
-  const cat=EXC.find(c=>c[0]==EX.category),recent=[...new Set(D.expenses.filter(r=>r.category==EX.category&&r.description).sort((a,b)=>day(b.date).localeCompare(day(a.date))).map(r=>r.description.trim()))].slice(0,5),sug=[...new Set([...recent,...(cat?cat[3]:[])])].slice(0,8);
-  return`<h2>${E?'Edit expense':'Add'}</h2>${seg}
-<label>Amount (AED)</label><input id="x_amount" class="bigamt" type="number" inputmode="decimal" placeholder="0" value="${esc(EX.amount)}" oninput="EX.amount=this.value">
-<label>Category</label><div class="xcat">${EXC.map(([k,ic,l])=>`<div class="${EX.category==k?'on':''}" onclick="EX.category=${A(k)};render()"><b>${ic}</b>${esc(l)}</div>`).join('')}${EX.category&&!cat?`<div class="on"><b>•</b>${esc(EX.category)}</div>`:''}</div>
-${EX.category?`<label>What for</label><input id="x_desc" placeholder="Type or tap below" value="${esc(EX.description)}" oninput="EX.description=this.value">${sug.length?`<div class="chips" style="flex-wrap:wrap;margin-top:8px">${sug.map(d=>`<div style="flex:0 0 auto" class="${EX.description==d?'on':''}" onclick="EX.description=${A(d)};render()">${esc(d)}</div>`).join('')}</div>`:''}`:''}
-<div class="row2"><div><label>Date</label><input type="date" value="${esc(EX.date)}" onchange="EX.date=this.value"></div><div><label>Bought by (optional)</label><select onchange="EX.paidBy=this.value"><option value="">—</option>${['Ali','Mamad'].map(n=>`<option ${EX.paidBy==n?'selected':''}>${n}</option>`).join('')}</select></div></div>
-<div class="note">Paid from the RTLH account — not split.</div>
-<div class="btn" onclick="submitExp()">${E?'Save changes':'Save expense'}</div>${E?'<div class="btn g" onclick="edit=null;EX={};tab=\'ord\';render()">Cancel</div>':''}`}
+  return`<h2>${E?'Edit expense':'Add'}</h2>${seg}<label>Date</label><input id="f_date" type="date" value="${E?day(E.date):today()}"><label>Category</label><select id="f_category">${optS(CAT,E&&E.category)}</select><label>Description</label><input id="f_description" placeholder="e.g. Leather batch" value="${v('description')}"><label>Amount (AED)</label><input id="f_amount" type="number" inputmode="decimal" placeholder="0" value="${v('amount')}"><label>Paid by</label><select id="f_paidBy"><option value="">Select…</option>${optS(PAY,E?(E.paidBy=='Ali'||E.paidBy=='Mamad'?E.paidBy:'RTLH account'):'')}</select><div class="btn" onclick="submitExp()">${E?'Save changes':'Save expense'}</div>${E?'<div class="btn g" onclick="edit=null;tab=\'ord\';render()">Cancel</div>':''}`}
  if(as=='v')return`<h2>New event</h2>${seg}${needV2()}<label>Event name</label><input id="f_name" list="evn" placeholder="Same name you type on the kiosk"><datalist id="evn">${[...new Set(D.kiosk.map(k=>k.event))].filter(Boolean).map(n=>`<option>${esc(n)}</option>`).join('')}</datalist>
 <label>Client</label><input id="f_client" placeholder="Who is paying"><label>Phone</label><input id="f_phone" inputmode="tel"><div class="row2"><div><label>Date</label><input id="f_date" type="date" value="${today()}"></div><div><label>Emirate</label><select id="f_emirate">${optS(EMIRATES,'Dubai')}</select></div></div><label>Venue</label><input id="f_venue" placeholder="Optional">
 <div class="note">Booth transportation is added for you: AED ${num(S().transportNear)} in Dubai and Sharjah, AED ${num(S().transportFar)} elsewhere.</div><div class="btn" onclick="createEv()">Create event</div>`;
@@ -524,11 +516,10 @@ async function submitOrder(){
  if(moves.length&&V2())post({action:'stock_moves',moves,by:ME})}
 async function submitEditOrder(){const _dk=vkey();const keepDone=meta(edit.rec.notes).m.done?'[[done:1]] ':'';const d={action:'update_order',id:edit.id,date:g_('date'),customer:g_('customer'),product:g_('product'),color:g_('color'),qty:num(g_('qty'))||1,type:g_('type'),text:g_('text'),price:num(g_('price')),notes:keepDone+g_('notes')};
  const r=D.orders.find(x=>String(x.id)==String(edit.id));if(r)Object.assign(r,d,{action:undefined});clearDraft(_dk);save();ls=edit.rec.done?'d':'q';edit=null;tab='ord';render();post(d,'Saved ✓')}
-async function submitExp(){const _dk=vkey();const amt=num(EX.amount);if(!amt)return toast('Amount needed');if(!EX.category)return toast('Pick a category');
- const old=edit&&edit.rec,keepSplit=old&&isSplit(old);
- const d={action:'expense',date:EX.date||today(),category:EX.category,description:(EX.description||'').trim()||catLabel(EX.category),amount:amt,paidBy:keepSplit?old.paidBy:(EX.paidBy||'RTLH'),settled:keepSplit?isSet(old.settled):true};
+async function submitExp(){const _dk=vkey();const d={action:'expense',date:g_('date'),category:g_('category'),description:g_('description'),amount:num(g_('amount')),paidBy:g_('paidBy')=='RTLH account'?'RTLH':g_('paidBy'),settled:edit&&isSplit(edit.rec)?isSet(edit.rec.settled):true};
+ if(!d.amount)return toast('Amount needed');if(!g_('paidBy'))return toast('Who paid?');
  if(edit){d.id=edit.id;d.action='update_expense';const r=D.expenses.find(x=>String(x.id)==String(edit.id));if(r)Object.assign(r,d,{action:undefined})}else{d.id=String(Date.now());D.expenses.push({...d})}
- clearDraft(_dk);EX={};save();edit=null;tab='ord';ls='e';render();post(d,'Saved ✓')}
+ clearDraft(_dk);save();edit=null;tab='ord';ls='e';render();post(d,'Saved ✓')}
 async function createEv(){const _dk=vkey();const name=g_('name').trim();if(!name)return toast('Event name needed');const em=g_('emirate');
  const k=kioskFor(name),m={};k.forEach(x=>m[x.product]=(m[x.product]||0)+1);
  const e={id:String(Date.now()),name,client:g_('client'),phone:textPhone(g_('phone')),date:g_('date'),emirate:em,venue:g_('venue'),status:'quote',

@@ -97,6 +97,17 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.rev) {
     return json_({ ok: true, rev: PropertiesService.getScriptProperties().getProperty('rev') || '0' });
   }
+  // Stock only (free = physical − reserved) for the public event selector on rtlh.art.
+  // Returns no orders, customers or money.
+  if (e && e.parameter && e.parameter.stock) {
+    try {
+      return json_({ ok: true, stock: rows_('Stock').map(function (r) {
+        return { product: r.product, color: r.color || '', free: (Number(r.physical) || 0) - (Number(r.reserved) || 0) };
+      }) });
+    } catch (err) {
+      return json_({ ok: false, error: String(err) });
+    }
+  }
   try {
     const moves = rows_('Moves');
     return json_({
